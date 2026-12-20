@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chegirma qur'asi</title>
+<meta name="claude:search" content="Seminar uchun chegirma qur'asi: ishtirokchilar ro'yxatini joylab yoki fayldan yuklab, 20%, 30%, 50% kabi sovrinlar bo'yicha tasodifiy g'olib tanlaydi. Katta ekranli, aylanuvchi ismlar va konfetti bilan, YouTube efirida ko'rsatish uchun. Lottery, raffle, random name picker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: dark stage on the left for the audience, organizer panel on the right that hides in live mode. */
+:root{
+  --ink:#0c1114; --panel:#141b20; --line:#26323a; --text:#eef2f0; --mute:#8fa09b;
+  --gold:#ffb524; --coral:#ff6a4d; --ok:#4fd1a1;
+  --display:'Unbounded','Manrope',system-ui,sans-serif; --body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.45}
+h1,h2,h3{text-wrap:balance;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100%}
+body.live .app{grid-template-columns:minmax(0,1fr)}
+body.live .side{display:none}
+.stage{display:flex;flex-direction:column;gap:20px;padding:20px 28px 28px;min-width:0;background:radial-gradient(1200px 600px at 50% 35%,#1b2a2a 0%,var(--ink) 70%)}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.title{background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 10px;font-family:var(--display);font-weight:600;font-size:18px;min-width:0;flex:1 1 260px}
+.title:hover,.title:focus{border-color:var(--line)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--gold)}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn.gold{background:var(--gold);color:#241800;border-color:var(--gold)}
+.btn.gold:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.rail{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-family:var(--display);font-weight:600;font-size:15px;color:var(--mute)}
+.chip.cur{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 3px rgba(255,181,36,.15)}
+.chip.done{color:var(--ok);border-color:#2a5b4b}
+.chip small{font-family:var(--body);font-weight:600;font-size:12px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;min-height:380px}
+.prize{font-family:var(--display);font-weight:800;font-size:clamp(72px,14vw,190px);line-height:1;color:var(--gold);letter-spacing:-.02em}
+.prize-cap{margin-top:-6px;color:var(--mute);font-weight:600;letter-spacing:.18em;text-transform:uppercase;font-size:14px}
+.box{width:min(1000px,100%);border:2px solid var(--line);background:rgba(20,27,32,.85);border-radius:22px;padding:28px 24px;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:border-color .3s, box-shadow .3s}
+.box.win{border-color:var(--gold);box-shadow:0 0 0 6px rgba(255,181,36,.14),0 20px 80px rgba(255,181,36,.18)}
+.name{font-family:var(--display);font-weight:800;font-size:clamp(30px,5.6vw,76px);line-height:1.1;overflow-wrap:anywhere;max-width:100%}
+.name.m{font-size:clamp(26px,4.4vw,58px)} .name.l{font-size:clamp(22px,3.4vw,44px)}
+.name.idle{color:var(--mute)}
+.phone{font-size:clamp(18px,2.6vw,32px);color:var(--mute);font-variant-numeric:tabular-nums;letter-spacing:.04em;min-height:1.4em}
+.go{font-family:var(--display);font-weight:800;font-size:clamp(18px,2.2vw,26px);padding:18px 34px;border-radius:16px}
+.meta{color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:13px}
+.side{background:var(--panel);border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:18px;overflow:auto;max-height:100vh;position:sticky;top:0;align-self:start}
+.side h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.sec{display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.sec:last-child{border-bottom:0}
+textarea{width:100%;min-height:130px;resize:vertical;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.demo{background:#3a2a0c;border:1px solid #6b4d12;color:#ffd98a;border-radius:8px;padding:6px 10px;font-size:13px}
+.stat{font-variant-numeric:tabular-nums}
+.stat b{color:var(--gold)}
+label.chk{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px}
+.pr{display:flex;gap:6px;align-items:center}
+.pr input{flex:1;min-width:0;background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-weight:600}
+.win-item{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.win-item.abs{opacity:.5;text-decoration:line-through}
+.win-item .tag{font-family:var(--display);font-weight:600;color:var(--gold);font-size:14px;min-width:46px}
+.win-item .who{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.win-item .who small{display:block;color:var(--mute)}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+@media (max-width:900px){.app{grid-template-columns:1fr}.side{position:static;max-height:none;border-left:0;border-top:1px solid var(--line)}}
+</style>
+
+<div class="app">
+  <main class="stage">
+    <div class="top">
+      <input class="title" id="title" value="Seminar chegirma qur'asi" aria-label="Tadbir nomi">
+      <div class="row">
+        <button class="btn small" id="liveBtn" type="button">Efir rejimi</button>
+      </div>
+    </div>
+    <div class="rail" id="rail"></div>
+    <div class="center">
+      <div>
+        <div class="prize" id="prize">?</div>
+        <div class="prize-cap">chegirma</div>
+      </div>
+      <div class="box" id="box">
+        <div class="name idle" id="name">Tayyor</div>
+        <div class="phone" id="phone"></div>
+      </div>
+      <button class="btn gold go" id="go" type="button">G'olibni aniqlash</button>
+      <div class="meta stat" id="meta"></div>
+      <div class="note" id="liveHint" hidden>Chiqish: Esc. Aniqlash: Probel tugmasi.</div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="sec">
+      <h2>Ishtirokchilar</h2>
+      <div class="demo" id="liveBox" hidden style="background:#0e3328;border-color:#1f6b52;color:#8ff0c8"></div>
+      <div id="manual" style="display:flex;flex-direction:column;gap:8px">
+      <div class="demo" id="demo" hidden>Namuna ma'lumot. O'z ro'yxatingizni joylang yoki fayl yuklang.</div>
+      <textarea id="paste" placeholder="Har qatorga bittadan: Ism, +998901234567" aria-label="Ishtirokchilar ro'yxati"></textarea>
+      <div class="row">
+        <button class="btn small gold" id="apply" type="button">Ro'yxatni qabul qilish</button>
+        <label class="btn small" for="file" style="cursor:pointer">Fayl yuklash</label>
+        <input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
+      </div>
+      <div class="note">Fayl: CSV, TXT yoki Excel. Ism va telefon bir qatorda bo'lsa yetarli. Takroriy raqamlar bir marta hisoblanadi.</div>
+      </div>
+      <div class="stat" id="stats"></div>
+      <label class="chk"><input type="checkbox" id="mask" checked> Ekranda telefonni yashirish</label>
+      <label class="chk"><input type="checkbox" id="sound"> Ovoz</label>
+    </div>
+
+    <div class="sec">
+      <h2>Sovrinlar (yuqoridan pastga)</h2>
+      <div id="prizes" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="row"><button class="btn small" id="addPrize" type="button">Sovrin qo'shish</button></div>
+    </div>
+
+    <div class="sec">
+      <h2>G'oliblar</h2>
+      <div id="winners" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="row">
+        <button class="btn small" id="copy" type="button">Natijani nusxalash</button>
+        <button class="btn small" id="reset" type="button">Natijalarni tozalash</button>
+      </div>
+      <div class="note" id="copyNote"></div>
+    </div>
+  </aside>
+</div>
+<canvas id="fx"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const LS = 'qura-v1';
+  const SAMPLE = [
+    "Aziza Karimova, +998901112233","Bobur Rahimov, +998935554411","Dilnoza Yusupova, +998977778899",
+    "Eldor Tursunov, +998946660022","Feruza Ismoilova, +998909990011","Gulnora Saidova, +998881234567",
+    "Hasan Abdullayev, +998911239876","Iroda Nazarova, +998998887766","Jasur Ergashev, +998939871234",
+    "Kamola Hamidova, +998901478520","Lola Qodirova, +998977412589","Mirzo Sobirov, +998935632147"
+  ].join("\n");
+
+  let S = {title:"Seminar chegirma qur'asi", text:SAMPLE, people:[], demo:true, mask:true, sound:false,
+           prizes:[{id:1,label:"20%"},{id:2,label:"30%"},{id:3,label:"50%"}], winners:[], nid:4};
+  let liveMode = false, busy = false, lastShown = null, copyTimer = 0, resetTimer = 0, resetArmed = false;
+
+  /* ---------- parsing ---------- */
+  function digits(s){ return String(s).replace(/\D/g,''); }
+  function normPhone(p){
+    let d = digits(p);
+    if(d.length === 9) d = '998' + d;
+    return d;
+  }
+  function fmtPhone(d){
+    if(d.length === 12 && d.startsWith('998')) return '+998 ' + d.slice(3,5) + ' ' + d.slice(5,8) + ' ' + d.slice(8,10) + ' ' + d.slice(10);
+    return '+' + d;
+  }
+  function maskPhone(d){
+    if(d.length === 12 && d.startsWith('998')) return '+998 ' + d.slice(3,5) + ' *** ** ' + d.slice(10);
+    return '+' + d.slice(0,3) + ' *** ** ' + d.slice(-2);
+  }
+  function parse(text){
+    const seen = new Set(), out = [];
+    text.split(/\r?\n/).forEach(raw => {
+      const line = raw.trim();
+      if(!line) return;
+      const parts = line.split(/[\t;,|]+/).map(s => s.trim()).filter(Boolean);
+      let phone = '', names = [];
+      parts.forEach(p => {
+        const d = digits(p);
+        if(!phone && d.length >= 9 && d.length <= 15 && /^[+\d\s()\-.]+$/.test(p)) phone = normPhone(p);
+        else names.push(p);
+      });
+      const name = names.join(' ').trim();
+      if(!phone && /^(ism|name|telefon|phone|raqam|username|#)\b/i.test(name)) return;
+      if(!name && !phone) return;
+      const key = phone || name.toLowerCase();
+      if(seen.has(key)) return;
+      seen.add(key);
+      out.push({key, name, phone});
+    });
+    return out;
+  }
+
+  /* ---------- randomness ---------- */
+  function randInt(n){
+    const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1);
+    do { crypto.getRandomValues(a); } while(a[0] >= lim);
+    return a[0] % n;
+  }
+
+  /* ---------- state helpers ---------- */
+  function usedKeys(){ return new Set(S.winners.map(w => w.key)); }
+  function pool(){ const u = usedKeys(); return S.people.filter(p => !u.has(p.key)); }
+  function pendingPrize(){
+    return S.prizes.find(p => !S.winners.some(w => w.pid === p.id && !w.absent));
+  }
+  function personLine(p){
+    return {main: p.name || (p.phone ? (S.mask ? maskPhone(p.phone) : fmtPhone(p.phone)) : ''),
+            sub: p.name && p.phone ? (S.mask ? maskPhone(p.phone) : fmtPhone(p.phone)) : ''};
+  }
+
+  /* ---------- save / load ---------- */
+  function save(){
+    try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){}
+  }
+  function load(d){
+    let s = d && d.S;
+    if(!s){ try{ s = JSON.parse(localStorage.getItem(LS) || 'null'); }catch(e){ s = null; } }
+    if(s && Array.isArray(s.people) && Array.isArray(s.prizes)) S = Object.assign(S, s);
+    if(!S.people.length) S.people = parse(S.text);
+  }
+
+  /* ---------- render ---------- */
+  function setName(t, cls){
+    const n = $('name');
+    n.textContent = t;
+    const len = t.length;
+    n.className = 'name' + (cls ? ' ' + cls : '') + (len > 34 ? ' l' : len > 20 ? ' m' : '');
+  }
+  function renderRail(){
+    const cur = pendingPrize();
+    $('rail').innerHTML = '';
+    S.prizes.forEach(p => {
+      const w = S.winners.find(x => x.pid === p.id && !x.absent);
+      const c = document.createElement('div');
+      c.className = 'chip' + (w ? ' done' : (cur && cur.id === p.id ? ' cur' : ''));
+      c.textContent = p.label || '—';
+      if(w){ const s = document.createElement('small'); s.textContent = 'berildi'; c.appendChild(s); }
+      $('rail').appendChild(c);
+    });
+  }
+  function renderStage(){
+    const cur = pendingPrize();
+    if(!busy) $('prize').textContent = cur ? (cur.label || '?') : '✓';
+    const left = pool().length;
+    $('meta').innerHTML = 'Ishtirokchilar: <b>' + S.people.length + '</b> &nbsp;·&nbsp; Qurada qolgan: <b>' + left + '</b>';
+    const go = $('go');
+    if(!cur){ go.textContent = 'Barcha sovrinlar tarqatildi'; go.disabled = true; }
+    else if(!left){ go.textContent = 'Ishtirokchilar qolmadi'; go.disabled = true; }
+    else { go.textContent = "G'olibni aniqlash"; go.disabled = busy; }
+  }
+  function renderStats(){
+    $('stats').innerHTML = (liveMode ? 'Botdan: ' : 'Qabul qilindi: ') + '<b>' + S.people.length + '</b> ta ishtirokchi';
+    $('demo').hidden = !S.demo || liveMode;
+    $('manual').style.display = liveMode ? 'none' : 'flex';
+    $('liveBox').hidden = !liveMode;
+    $('liveBox').textContent = "Bot bilan jonli ulangan. Yangi raqamlar o'zi qo'shilib boradi.";
+  }
+  function renderPrizes(){
+    const box = $('prizes');
+    box.innerHTML = '';
+    S.prizes.forEach((p, i) => {
+      const r = document.createElement('div'); r.className = 'pr';
+      const inp = document.createElement('input');
+      inp.value = p.label; inp.setAttribute('aria-label', (i+1) + '-sovrin');
+      inp.addEventListener('input', () => { p.label = inp.value; save(); renderRail(); renderStage(); renderWinners(); });
+      const up = document.createElement('button'); up.className = 'btn small'; up.type = 'button'; up.textContent = '↑'; up.title = 'Yuqoriga'; up.disabled = i === 0;
+      up.addEventListener('click', () => { const t = S.prizes[i-1]; S.prizes[i-1] = p; S.prizes[i] = t; save(); renderAll(); });
+      const del = document.createElement('button'); del.className = 'btn small'; del.type = 'button'; del.textContent = '×'; del.title = "O'chirish";
+      del.addEventListener('click', () => { S.prizes.splice(i,1); S.winners = S.winners.filter(w => w.pid !== p.id); save(); renderAll(); });
+      r.append(inp, up, del);
+      box.appendChild(r);
+    });
+  }
+  function renderWinners(){
+    const box = $('winners');
+    box.innerHTML = '';
+    if(!S.winners.length){
+      const e = document.createElement('div'); e.className = 'note'; e.textContent = "Hozircha g'olib yo'q."; box.appendChild(e); return;
+    }
+    S.winners.forEach(w => {
+      const row = document.createElement('div'); row.className = 'win-item' + (w.absent ? ' abs' : '');
+      const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = w.label;
+      const who = document.createElement('div'); who.className = 'who';
+      const l = personLine(w);
+      who.textContent = l.main;
+      if(l.sub){ const sm = document.createElement('small'); sm.textContent = l.sub; who.appendChild(sm); }
+      row.append(tag, who);
+      if(!w.absent){
+        const b = document.createElement('button'); b.className = 'btn small'; b.type = 'button'; b.textContent = 'Kelmadi';
+        b.title = "Zalda yo'q bo'lsa, shu sovrin uchun qayta tanlanadi";
+        b.addEventListener('click', () => {
+          if(busy) return;
+          w.absent = true; save(); setName('Tayyor','idle'); $('phone').textContent = ''; $('box').classList.remove('win'); renderAll();
+        });
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    });
+  }
+  function renderAll(){
+    $('paste').value = S.text;
+    $('mask').checked = S.mask; $('sound').checked = S.sound;
+    $('title').value = S.title;
+    renderRail(); renderStage(); renderStats(); renderPrizes(); renderWinners();
+    try{ window.claude?.hot?.snapshot(() => ({S})); }catch(e){}
+  }
+
+  /* ---------- sound ---------- */
+  let actx = null;
+  function tick(freq, dur){
+    if(!S.sound) return;
+    try{
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = freq;
+      g.gain.setValueAtTime(.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    }catch(e){}
+  }
+
+  /* ---------- draw ---------- */
+  function draw(){
+    if(busy) return;
+    const prize = pendingPrize(), p = pool();
+    if(!prize || !p.length) return;
+    const winner = p[randInt(p.length)];
+    busy = true; $('go').disabled = true; $('box').classList.remove('win');
+    $('prize').textContent = prize.label || '?';
+    const steps = 54;
+    let i = 0, prev = null;
+    function step(){
+      i++;
+      let shown;
+      if(i >= steps) shown = winner;
+      else {
+        do { shown = p[randInt(p.length)]; } while(p.length > 1 && (shown === prev || shown === winner && i > steps - 3));
+      }
+      prev = shown;
+      const l = personLine(shown);
+      setName(l.main); $('phone').textContent = l.sub;
+      tick(380 + (i % 6) * 40, .05);
+      if(i >= steps) return finish();
+      const t = i / steps;
+      setTimeout(step, 40 + Math.pow(t, 3.2) * 520);
+    }
+    function finish(){
+      S.winners.push({key: winner.key, name: winner.name, phone: winner.phone, pid: prize.id, label: prize.label, absent: false});
+      save();
+      busy = false;
+      $('box').classList.add('win');
+      tick(660, .18); setTimeout(() => tick(880, .3), 160);
+      confetti();
+      renderAll();
+    }
+    setTimeout(step, 250);
+  }
+
+  /* ---------- confetti ---------- */
+  function confetti(){
+    const c = $('fx'), x = c.getContext('2d');
+    c.width = innerWidth; c.height = innerHeight;
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const cols = ['#ffb524','#ff6a4d','#4fd1a1','#eef2f0','#ffd98a'];
+    const ps = Array.from({length:180}, () => ({
+      x: c.width/2 + (Math.random()-.5)*200, y: c.height*.55,
+      vx: (Math.random()-.5)*16, vy: -Math.random()*16 - 5,
+      s: 5 + Math.random()*7, r: Math.random()*6, vr: (Math.random()-.5)*.4,
+      c: cols[randInt(cols.length)]
+    }));
+    const t0 = performance.now();
+    (function f(t){
+      const e = t - t0;
+      x.clearRect(0,0,c.width,c.height);
+      ps.forEach(p => {
+        p.vy += .38; p.vx *= .995; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle = p.c;
+        x.globalAlpha = Math.max(0, 1 - e/4200);
+        x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6); x.restore();
+      });
+      if(e < 4200) requestAnimationFrame(f); else x.clearRect(0,0,c.width,c.height);
+    })(t0);
+  }
+
+  /* ---------- events ---------- */
+  function applyText(markReal){
+    const txt = $('paste').value;
+    const list = parse(txt);
+    if(markReal && txt !== SAMPLE) S.demo = false;
+    S.text = txt; S.people = list;
+    const keys = new Set(list.map(p => p.key));
+    S.winners = S.winners.filter(w => keys.has(w.key));
+    save(); renderAll();
+  }
+  $('apply').addEventListener('click', () => applyText(true));
+  $('file').addEventListener('change', async e => {
+    const f = e.target.files[0]; if(!f) return;
+    try{
+      let text = '';
+      if(/\.xlsx?$/i.test(f.name)){
+        if(!window.XLSX) throw new Error('xlsx');
+        const wb = XLSX.read(await f.arrayBuffer(), {type:'array'});
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false});
+        text = rows.map(r => (r || []).filter(v => v !== undefined && v !== null && String(v).trim() !== '').join('\t')).join('\n');
+      } else text = await f.text();
+      $('paste').value = text; S.demo = false; applyText(false);
+    }catch(err){
+      $('stats').textContent = "Faylni o'qib bo'lmadi. Ro'yxatni to'g'ridan-to'g'ri maydonga joylang.";
+    }
+    e.target.value = '';
+  });
+  $('go').addEventListener('click', draw);
+  $('mask').addEventListener('change', e => { S.mask = e.target.checked; save(); renderAll(); });
+  $('sound').addEventListener('change', e => { S.sound = e.target.checked; save(); tick(600,.1); });
+  $('title').addEventListener('input', e => { S.title = e.target.value; save(); });
+  $('addPrize').addEventListener('click', () => { S.prizes.push({id:S.nid++, label:''}); save(); renderAll(); });
+  $('copy').addEventListener('click', async () => {
+    const act = S.winners.filter(w => !w.absent);
+    const txt = act.map(w => w.label + ' — ' + (w.name || '') + (w.phone ? ' ' + fmtPhone(w.phone) : '')).join('\n');
+    const note = $('copyNote');
+    try{ await navigator.clipboard.writeText(txt); note.textContent = 'Nusxalandi. Nusxada telefonlar to\'liq.'; }
+    catch(e){ note.textContent = 'Nusxalab bo\'lmadi. Ro\'yxatni qo\'lda belgilab oling.'; }
+    clearTimeout(copyTimer); copyTimer = setTimeout(() => note.textContent = '', 4000);
+  });
+  $('reset').addEventListener('click', () => {
+    const b = $('reset');
+    if(!resetArmed){ resetArmed = true; b.textContent = 'Aniq tozalaymi? Yana bosing'; clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { resetArmed = false; b.textContent = 'Natijalarni tozalash'; }, 3500); return; }
+    resetArmed = false; b.textContent = 'Natijalarni tozalash'; S.winners = [];
+    setName('Tayyor','idle'); $('phone').textContent = ''; $('box').classList.remove('win');
+    save(); renderAll();
+  });
+  function setLive(on){
+    document.body.classList.toggle('live', on);
+    $('liveBtn').textContent = on ? 'Boshqaruvga qaytish' : 'Efir rejimi';
+    $('liveHint').hidden = !on;
+  }
+  $('liveBtn').addEventListener('click', () => setLive(!document.body.classList.contains('live')));
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape') setLive(false);
+    if(e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)){ e.preventDefault(); draw(); }
+  });
+
+  async function pollLive(){
+    try{
+      const r = await fetch('/api/people', {cache:'no-store'});
+      if(!r.ok) throw new Error('no api');
+      const arr = await r.json();
+      if(!Array.isArray(arr)) throw new Error('bad');
+      const wasLive = liveMode; liveMode = true;
+      if(busy) return;
+      const next = arr.map(p => ({key: p.phone || String(p.name).toLowerCase(), name: p.name || '', phone: p.phone || ''}));
+      const changed = !wasLive || next.length !== S.people.length || (next.length && next[next.length-1].key !== S.people[S.people.length-1].key);
+      if(changed){ S.people = next; S.demo = false; save(); renderStage(); renderStats(); }
+    }catch(e){
+      if(liveMode){ liveMode = false; renderStats(); }
+    }
+  }
+  function start(d){ load(d || {}); renderAll(); pollLive(); setInterval(pollLive, 3000); }
+  if(window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start({});
+})();
+</script>
+</body>
+</html>
