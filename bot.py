@@ -1,0 +1,219 @@
+"""Qur'a dasturi: Telegram bot + qur'a sahifasi bitta dasturda.
+
+Bot odamlarning ism va raqamini yig'adi, qur'a sahifasi (brauzerda ochiladi)
+ro'yxatni har 3 soniyada o'zi yangilab turadi. Fayl ko'chirish shart emas.
+
+Buyruqlar (ixtiyoriy, ADMIN_ID qo'yilsa ishlaydi):
+  /id      - sizning Telegram ID raqamingiz
+  /soni    - nechta kishi yozilgan
+  /royxat  - qura.csv faylini yuboradi (zaxira uchun)
+"""
+import csv
+import io
+import json
+import logging
+import threading
+import webbrowser
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from telegram import (KeyboardButton, ReplyKeyboardMarkup, ReplyKeyboardRemove,
+                      Update)
+from telegram.ext import (Application, CommandHandler, ContextTypes,
+                          MessageHandler, filters)
+
+BASE = Path(__file__).parent
+CONFIG = BASE / "sozlama.env"
+DATA = BASE / "participants.csv"
+WEB = BASE / "web" / "index.html"
+FIELDS = ["ism", "telefon", "username", "telegram_id", "vaqt"]
+LOCK = threading.Lock()
+
+logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s", level=logging.INFO)
+
+
+def read_config():
+    cfg = {}
+    if CONFIG.exists():
+        for line in CONFIG.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            cfg[k.strip()] = v.strip().strip('"').strip("'")
+    return cfg
+
+
+def save_token(token):
+    cfg = read_config()
+    admin = cfg.get("ADMIN_ID", "")
+    CONFIG.write_text(
+        "# Bot tokeni (BotFather bergan). Hech kimga bermang.\n"
+        f"TOKEN={token}\n"
+        "# Ixtiyoriy: botga /id deb yozing, u aytgan raqamni shu yerga yozing.\n"
+        f"ADMIN_ID={admin}\n", encoding="utf-8")
+
+
+CFG = read_config()
+TOKEN = CFG.get("TOKEN", "")
+ADMIN_ID = int(CFG["ADMIN_ID"]) if CFG.get("ADMIN_ID", "").isdigit() else None
+
+
+def read_rows():
+    if not DATA.exists():
+        return []
+    with LOCK, DATA.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def append_row(row):
+    with LOCK:
+        new = not DATA.exists()
+        with DATA.open("a", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=FIELDS)
+            if new:
+                w.writeheader()
+            w.writerow(row)
+
+
+# ---------------------------------------------------------------- veb sahifa
+class Web(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def _send(self, code, ctype, body):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path == "/api/people":
+            people = [{"name": r["ism"], "phone": r["telefon"]} for r in read_rows()]
+            self._send(200, "application/json; charset=utf-8",
+                       json.dumps(people, ensure_ascii=False).encode("utf-8"))
+        elif path in ("/", "/index.html"):
+            self._send(200, "text/html; charset=utf-8", WEB.read_bytes())
+        else:
+            self._send(404, "text/plain; charset=utf-8", b"Topilmadi")
+
+
+def start_web():
+    for port in range(8080, 8100):
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", port), Web)
+            break
+        except OSError:
+            continue
+    else:
+        logging.warning("Qur'a sahifasi uchun bo'sh port topilmadi.")
+        return
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://localhost:{port}"
+    logging.info("QUR'A SAHIFASI: %s (brauzerda ochiladi)", url)
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------- bot
+def keyboard():
+    btn = KeyboardButton("📱 Raqamimni yuborish", request_contact=True)
+    return ReplyKeyboardMarkup([[btn]], resize_keyboard=True, one_time_keyboard=True)
+
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "Assalomu alaykum! 😊\n\n"
+        "Chegirma qur'asida qatnashish uchun pastdagi tugmani bosing:\n"
+        "📱 «Raqamimni yuborish»\n\n"
+        "Raqamingiz faqat qur'a va g'oliblar bilan bog'lanish uchun ishlatiladi.",
+        reply_markup=keyboard(),
+    )
+
+
+async def my_id(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"Sizning ID raqamingiz: {update.effective_user.id}")
+
+
+async def contact(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    c = update.message.contact
+    u = update.effective_user
+    if c.user_id != u.id:
+        await update.message.reply_text(
+            "Iltimos, o'zingizning raqamingizni yuboring. Pastdagi tugmani bosing 👇",
+            reply_markup=keyboard(),
+        )
+        return
+    phone = "".join(ch for ch in c.phone_number if ch.isdigit())
+    name = " ".join(x for x in [c.first_name, c.last_name] if x).strip() or u.full_name
+    for r in read_rows():
+        if r["telegram_id"] == str(u.id) or r["telefon"] == phone:
+            await update.message.reply_text(
+                f"{name}, siz allaqachon ro'yxatdan o'tgansiz ✅", reply_markup=ReplyKeyboardRemove())
+            return
+    append_row({
+        "ism": name, "telefon": phone, "username": u.username or "",
+        "telegram_id": u.id, "vaqt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    })
+    await update.message.reply_text(
+        f"Rahmat, {name}! Siz qur'ada qatnashyapsiz ✅\nOmad tilaymiz! 🍀",
+        reply_markup=ReplyKeyboardRemove(),
+    )
+
+
+def is_admin(update: Update) -> bool:
+    return ADMIN_ID is not None and update.effective_user.id == ADMIN_ID
+
+
+async def count(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update):
+        return
+    await update.message.reply_text(f"Hozircha {len(read_rows())} kishi yozilgan.")
+
+
+async def export(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update):
+        return
+    rows = read_rows()
+    if not rows:
+        await update.message.reply_text("Hozircha hech kim yozilmagan.")
+        return
+    out = io.StringIO()
+    for r in rows:
+        name = r["ism"].replace(",", " ").replace(";", " ").strip()
+        out.write(f"{name},+{r['telefon']}\n")
+    data = io.BytesIO(out.getvalue().encode("utf-8"))
+    data.name = "qura.csv"
+    await update.message.reply_document(document=data, filename="qura.csv",
+                                        caption=f"{len(rows)} kishi.")
+
+
+def main():
+    global TOKEN
+    if not TOKEN:
+        print("\nBotFather bergan tokenni shu yerga qo'ying (sichqonchaning o'ng tugmasi yoki Ctrl+V)")
+        print("va Enter bosing. Token faqat shu kompyuterda saqlanadi.\n")
+        TOKEN = input("TOKEN: ").strip()
+        if not TOKEN:
+            raise SystemExit("Token kiritilmadi.")
+        save_token(TOKEN)
+    start_web()
+    app = Application.builder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("id", my_id))
+    app.add_handler(CommandHandler("soni", count))
+    app.add_handler(CommandHandler("royxat", export))
+    app.add_handler(MessageHandler(filters.CONTACT, contact))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, start))
+    logging.info("Bot ishga tushdi. To'xtatish uchun oynani yoping.")
+    app.run_polling()
+
+
+if __name__ == "__main__":
+    main()
