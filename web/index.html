@@ -7,12 +7,12 @@
 <meta name="claude:search" content="Seminar uchun chegirma qur'asi: ishtirokchilar ro'yxatini joylab yoki fayldan yuklab, 20%, 30%, 50% kabi sovrinlar bo'yicha tasodifiy g'olib tanlaydi. Katta ekranli, aylanuvchi ismlar va konfetti bilan, YouTube efirida ko'rsatish uchun. Lottery, raffle, random name picker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Montserrat:wght@600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: dark stage on the left for the audience, organizer panel on the right that hides in live mode. */
 :root{
-  --ink:#0c1114; --panel:#141b20; --line:#26323a; --text:#eef2f0; --mute:#8fa09b;
-  --gold:#ffb524; --coral:#ff6a4d; --ok:#4fd1a1;
+  --ink:#08111f; --panel:#0e1b2e; --line:#1f3554; --text:#f2f7ff; --mute:#8ea6c4;
+  --gold:#64aef8; --gold2:#1f6fe0; --coral:#ff6a4d; --ok:#4fd1a1;
   --display:'Unbounded','Manrope',system-ui,sans-serif; --body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
   color-scheme:dark;
 }
@@ -30,26 +30,29 @@ button,input,textarea{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100%}
 body.live .app{grid-template-columns:minmax(0,1fr)}
 body.live .side{display:none}
-.stage{display:flex;flex-direction:column;gap:20px;padding:20px 28px 28px;min-width:0;background:radial-gradient(1200px 600px at 50% 35%,#1b2a2a 0%,var(--ink) 70%)}
+.stage{display:flex;flex-direction:column;gap:20px;padding:20px 28px 28px;min-width:0;background:radial-gradient(1200px 620px at 50% 38%,#12305a 0%,#0b1a30 45%,var(--ink) 80%)}
 .top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 320px}
+.logo{width:80px;height:80px;flex:none;filter:drop-shadow(0 0 14px rgba(31,111,224,.45))}
+body.live .logo{width:104px;height:104px}
 .title{background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 10px;font-family:var(--display);font-weight:600;font-size:18px;min-width:0;flex:1 1 260px}
 .title:hover,.title:focus{border-color:var(--line)}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
 .btn:hover{border-color:var(--gold)}
 .btn.small{padding:6px 10px;font-size:13px}
-.btn.gold{background:var(--gold);color:#241800;border-color:var(--gold)}
+.btn.gold{background:linear-gradient(180deg,#7dbcff,var(--gold2));color:#fff;border-color:var(--gold2)}
 .btn.gold:hover{filter:brightness(1.08)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .rail{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .chip{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-family:var(--display);font-weight:600;font-size:15px;color:var(--mute)}
-.chip.cur{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 3px rgba(255,181,36,.15)}
+.chip.cur{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 3px rgba(100,174,248,.18)}
 .chip.done{color:var(--ok);border-color:#2a5b4b}
 .chip small{font-family:var(--body);font-weight:600;font-size:12px}
 .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;min-height:380px}
-.prize{font-family:var(--display);font-weight:800;font-size:clamp(72px,14vw,190px);line-height:1;color:var(--gold);letter-spacing:-.02em}
+.prize{font-family:var(--display);font-weight:800;font-size:clamp(72px,14vw,190px);line-height:1;letter-spacing:-.02em;background:linear-gradient(180deg,#ffffff 5%,#9fd0ff 40%,var(--gold) 70%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 34px rgba(31,111,224,.45))}
 .prize-cap{margin-top:-6px;color:var(--mute);font-weight:600;letter-spacing:.18em;text-transform:uppercase;font-size:14px}
-.box{width:min(1000px,100%);border:2px solid var(--line);background:rgba(20,27,32,.85);border-radius:22px;padding:28px 24px;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:border-color .3s, box-shadow .3s}
-.box.win{border-color:var(--gold);box-shadow:0 0 0 6px rgba(255,181,36,.14),0 20px 80px rgba(255,181,36,.18)}
+.box{width:min(1000px,100%);border:2px solid var(--line);background:rgba(10,22,40,.85);border-radius:22px;padding:28px 24px;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:border-color .3s, box-shadow .3s}
+.box.win{border-color:var(--gold);box-shadow:0 0 0 6px rgba(100,174,248,.18),0 20px 80px rgba(31,111,224,.35)}
 .name{font-family:var(--display);font-weight:800;font-size:clamp(30px,5.6vw,76px);line-height:1.1;overflow-wrap:anywhere;max-width:100%}
 .name.m{font-size:clamp(26px,4.4vw,58px)} .name.l{font-size:clamp(22px,3.4vw,44px)}
 .name.idle{color:var(--mute)}
@@ -63,7 +66,7 @@ body.live .side{display:none}
 .sec:last-child{border-bottom:0}
 textarea{width:100%;min-height:130px;resize:vertical;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.demo{background:#3a2a0c;border:1px solid #6b4d12;color:#ffd98a;border-radius:8px;padding:6px 10px;font-size:13px}
+.demo{background:#2a2410;border:1px solid #6b5a1a;color:#ffe08a;border-radius:8px;padding:6px 10px;font-size:13px}
 .stat{font-variant-numeric:tabular-nums}
 .stat b{color:var(--gold)}
 label.chk{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px}
@@ -74,6 +77,7 @@ label.chk{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px}
 .win-item .tag{font-family:var(--display);font-weight:600;color:var(--gold);font-size:14px;min-width:46px}
 .win-item .who{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
 .win-item .who small{display:block;color:var(--mute)}
+.win-item .who .ms{color:var(--ok)} .win-item .who .ms.bad{color:var(--coral)}
 canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 @media (max-width:900px){.app{grid-template-columns:1fr}.side{position:static;max-height:none;border-left:0;border-top:1px solid var(--line)}}
 </style>
@@ -81,7 +85,16 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <div class="app">
   <main class="stage">
     <div class="top">
-      <input class="title" id="title" value="Seminar chegirma qur'asi" aria-label="Tadbir nomi">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 200 200" role="img" aria-label="Sales Pro">
+          <polygon points="100,8 180,54 180,146 100,192 20,146 20,54" fill="#0f2547" stroke="#1f6fe0" stroke-width="7" stroke-linejoin="round"/>
+          <polygon points="100,26 164,63 164,137 100,174 36,137 36,63" fill="#0a162b" stroke="#22406f" stroke-width="2"/>
+          <text x="100" y="114" text-anchor="middle" font-family="Montserrat,Manrope,sans-serif" font-weight="700" font-size="64" letter-spacing="1"><tspan fill="#64aef8">S</tspan><tspan fill="#ffffff">P</tspan></text>
+          <text x="100" y="138" text-anchor="middle" font-family="Montserrat,Manrope,sans-serif" font-weight="600" font-size="13" letter-spacing="3.5" fill="#64aef8">SALES PRO</text>
+          <text x="100" y="156" text-anchor="middle" font-family="Montserrat,Manrope,sans-serif" font-weight="600" font-size="11" letter-spacing="3.5" fill="#9fc8f5">QUR'A</text>
+        </svg>
+        <input class="title" id="title" value="Seminar chegirma qur'asi" aria-label="Tadbir nomi">
+      </div>
       <div class="row">
         <button class="btn small" id="liveBtn" type="button">Efir rejimi</button>
       </div>
@@ -288,7 +301,13 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
       const l = personLine(w);
       who.textContent = l.main;
       if(l.sub){ const sm = document.createElement('small'); sm.textContent = l.sub; who.appendChild(sm); }
+      if(w.msg){ const ms = document.createElement('small'); ms.className = 'ms' + (w.msgOk ? '' : ' bad'); ms.textContent = (w.msgOk ? '✓ Telegram: ' : '✗ Telegram: ') + w.msg; who.appendChild(ms); }
       row.append(tag, who);
+      if(!w.absent && w.msg && !w.msgOk && liveMode){
+        const rb = document.createElement('button'); rb.className = 'btn small'; rb.type = 'button'; rb.textContent = 'Qayta yuborish';
+        rb.addEventListener('click', () => notify(w));
+        row.appendChild(rb);
+      }
       if(!w.absent){
         const b = document.createElement('button'); b.className = 'btn small'; b.type = 'button'; b.textContent = 'Kelmadi';
         b.title = "Zalda yo'q bo'lsa, shu sovrin uchun qayta tanlanadi";
@@ -349,6 +368,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
       setTimeout(step, 40 + Math.pow(t, 3.2) * 520);
     }
     function finish(){
+      setTimeout(() => notify(S.winners[S.winners.length - 1]), 100);
       S.winners.push({key: winner.key, name: winner.name, phone: winner.phone, pid: prize.id, label: prize.label, absent: false});
       save();
       busy = false;
@@ -360,12 +380,23 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
     setTimeout(step, 250);
   }
 
+  /* ---------- g'olibga Telegram xabari ---------- */
+  async function notify(w){
+    if(!liveMode || !w || !w.phone) return;
+    try{
+      const r = await fetch('/api/notify', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({phone: w.phone, label: w.label || ''})});
+      const d = await r.json();
+      w.msgOk = !!d.ok; w.msg = d.ok ? 'xabar yuborildi' : (d.msg || 'yuborilmadi');
+    }catch(e){ w.msgOk = false; w.msg = 'yuborilmadi (bot bilan aloqa yo\'q)'; }
+    save(); renderWinners();
+  }
+
   /* ---------- confetti ---------- */
   function confetti(){
     const c = $('fx'), x = c.getContext('2d');
     c.width = innerWidth; c.height = innerHeight;
     if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    const cols = ['#ffb524','#ff6a4d','#4fd1a1','#eef2f0','#ffd98a'];
+    const cols = ['#64aef8','#1f6fe0','#ffffff','#9fd0ff','#4fd1a1','#ffd166'];
     const ps = Array.from({length:180}, () => ({
       x: c.width/2 + (Math.random()-.5)*200, y: c.height*.55,
       vx: (Math.random()-.5)*16, vy: -Math.random()*16 - 5,
