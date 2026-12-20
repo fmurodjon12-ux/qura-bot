@@ -1,0 +1,22 @@
+name: zipni-ochish
+on:
+  push:
+    paths: ['qura-bot-yangilangan.zip', '.github/workflows/zipni-ochish.yml']
+permissions:
+  contents: write
+jobs:
+  ochish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          [ -f qura-bot-yangilangan.zip ] || exit 0
+          unzip -o qura-bot-yangilangan.zip
+          git rm -q qura-bot-yangilangan.zip
+          git add -A
+          git update-index --chmod=+x ishga_tushirish.command
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -m "Zip ichidagi yangilanishlarni qo'llash"
+          git push
+          
