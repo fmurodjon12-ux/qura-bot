@@ -25,7 +25,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from telegram import (KeyboardButton, ReplyKeyboardMarkup, ReplyKeyboardRemove,
+from telegram import (BotCommand, KeyboardButton, ReplyKeyboardMarkup, ReplyKeyboardRemove,
                       Update)
 from telegram.error import Conflict, InvalidToken
 from telegram.ext import (Application, CommandHandler, ContextTypes,
@@ -171,10 +171,32 @@ def notify_winner(phone, label):
     return True, "Yuborildi"
 
 
+DESCRIPTION = """Assalomu alaykum! 👋
+Sales Pro seminarining chegirma qur'asiga xush kelibsiz! 🎁
+
+Qatnashish juda oson:
+1️⃣ Pastdagi START tugmasini bosing
+2️⃣ Ism va familiyangizni yozing
+3️⃣ «Raqamimni yuborish» tugmasini bosing
+
+Qur'ada 20%, 30% va 50% chegirmalar o'ynaladi. G'oliblar jonli efirda aniqlanadi va ularga shu bot orqali tabrik xabari keladi. 🏆
+
+Raqamingiz faqat qur'a va g'oliblar bilan bog'lanish uchun ishlatiladi."""
+ABOUT = "Sales Pro seminari chegirma qur'asi 🎁 Ro'yxatdan o'ting va 20%, 30% yoki 50% chegirma yutib oling!"
+
+
 async def post_init(app):
     global LOOP, BOT
     LOOP = asyncio.get_running_loop()
     BOT = app.bot
+    # Bot profilidagi matnlar va menyu: har ishga tushganda o'zi yangilanadi.
+    try:
+        await app.bot.set_my_description(DESCRIPTION)
+        await app.bot.set_my_short_description(ABOUT)
+        await app.bot.set_my_commands([BotCommand("start", "Qur'ada qatnashish")])
+        logging.info("Bot tavsifi va menyusi yangilandi.")
+    except Exception as e:  # noqa: BLE001
+        logging.warning("Bot tavsifini yangilab bo'lmadi: %s", e)
 
 
 def start_web():
