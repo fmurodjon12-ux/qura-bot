@@ -1,0 +1,6 @@
+# Qatnashchilarning telefon raqamlari va bot tokeni GitHub'ga chiqmasin.
+participants.csv
+.maxfiy.env
+*.log
+__pycache__/
+*.zip

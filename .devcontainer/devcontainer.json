@@ -5,5 +5,8 @@
   "forwardPorts": [8080],
   "portsAttributes": {
     "8080": { "label": "Qur'a sahifasi", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["README.txt"] }
   }
 }

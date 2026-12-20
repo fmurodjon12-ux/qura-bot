@@ -12,6 +12,9 @@ import csv
 import io
 import json
 import logging
+import os
+import re
+import sys
 import threading
 import webbrowser
 from datetime import datetime
@@ -20,11 +23,14 @@ from pathlib import Path
 
 from telegram import (KeyboardButton, ReplyKeyboardMarkup, ReplyKeyboardRemove,
                       Update)
+from telegram.error import Conflict, InvalidToken
 from telegram.ext import (Application, CommandHandler, ContextTypes,
                           MessageHandler, filters)
 
 BASE = Path(__file__).parent
 CONFIG = BASE / "sozlama.env"
+# Kiritilgan token shu faylga yoziladi. U .gitignore da: GitHub'ga hech qachon chiqmaydi.
+SECRET = BASE / ".maxfiy.env"
 DATA = BASE / "participants.csv"
 WEB = BASE / "web" / "index.html"
 FIELDS = ["ism", "telefon", "username", "telegram_id", "vaqt"]
@@ -33,28 +39,42 @@ LOCK = threading.Lock()
 logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s", level=logging.INFO)
 
 
-def read_config():
+def _parse(path):
     cfg = {}
-    if CONFIG.exists():
-        for line in CONFIG.read_text(encoding="utf-8").splitlines():
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if not line or line.startswith("#") or "=" not in line:
                 continue
             k, v = line.split("=", 1)
-            cfg[k.strip()] = v.strip().strip('"').strip("'")
+            v = v.strip().strip('"').strip("'")
+            if v:
+                cfg[k.strip()] = v
+    return cfg
+
+
+def read_config():
+    """sozlama.env -> .maxfiy.env -> muhit o'zgaruvchilari (Codespaces secrets)."""
+    cfg = _parse(CONFIG)
+    cfg.update(_parse(SECRET))
+    for key in ("TOKEN", "ADMIN_ID"):
+        if os.environ.get(key, "").strip():
+            cfg[key] = os.environ[key].strip()
     return cfg
 
 
 def save_token(token):
-    cfg = read_config()
-    admin = cfg.get("ADMIN_ID", "")
-    CONFIG.write_text(
+    SECRET.write_text(
         "# Bot tokeni (BotFather bergan). Hech kimga bermang.\n"
-        f"TOKEN={token}\n"
-        "# Ixtiyoriy: botga /id deb yozing, u aytgan raqamni shu yerga yozing.\n"
-        f"ADMIN_ID={admin}\n", encoding="utf-8")
+        f"TOKEN={token}\n", encoding="utf-8")
 
 
+def forget_token():
+    if SECRET.exists():
+        SECRET.unlink()
+
+
+TOKEN_RE = re.compile(r"^\d{6,12}:[A-Za-z0-9_-]{30,}$")
 CFG = read_config()
 TOKEN = CFG.get("TOKEN", "")
 ADMIN_ID = int(CFG["ADMIN_ID"]) if CFG.get("ADMIN_ID", "").isdigit() else None
@@ -114,7 +134,11 @@ def start_web():
         return
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f"http://localhost:{port}"
-    logging.info("QUR'A SAHIFASI: %s (brauzerda ochiladi)", url)
+    cs, dom = os.environ.get("CODESPACE_NAME"), os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+    if cs and dom:
+        url = f"https://{cs}-{port}.{dom}"
+    logging.info("QUR'A SAHIFASI: %s", url)
+    print(f"\n>>> QUR'A SAHIFASI: {url}\n", flush=True)
     try:
         webbrowser.open(url)
     except Exception:
@@ -230,14 +254,34 @@ async def export(update: Update, context: ContextTypes.DEFAULT_TYPE):
                                         caption=f"{len(rows)} kishi.")
 
 
+async def on_error(update, context: ContextTypes.DEFAULT_TYPE):
+    if isinstance(context.error, Conflict):
+        print("\n!!! BU BOT BOSHQA JOYDA HAM ISHLAYAPTI (kompyuterda yoki boshqa Codespace'da).\n"
+              "!!! Faqat bitta joyda yoqing: boshqasini yoping.\n", flush=True)
+    else:
+        logging.error("Xato: %s", context.error)
+
+
+def ask_token():
+    print("\nBotFather bergan tokenni shu yerga qo'ying (sichqonchaning o'ng tugmasi yoki Ctrl+V)")
+    print("va Enter bosing. Token faqat shu kompyuterda saqlanadi.\n")
+    while True:
+        try:
+            token = input("TOKEN: ").strip()
+        except EOFError:
+            raise SystemExit("Token kiritilmadi.")
+        if TOKEN_RE.match(token):
+            return token
+        print("Bu token emasga o'xshaydi. U shunday ko'rinishda bo'ladi: 1234567890:AAH...")
+        print("BotFather chatidan qaytadan nusxalab qo'ying.\n")
+
+
 def main():
     global TOKEN
     if not TOKEN:
-        print("\nBotFather bergan tokenni shu yerga qo'ying (sichqonchaning o'ng tugmasi yoki Ctrl+V)")
-        print("va Enter bosing. Token faqat shu kompyuterda saqlanadi.\n")
-        TOKEN = input("TOKEN: ").strip()
-        if not TOKEN:
-            raise SystemExit("Token kiritilmadi.")
+        if not sys.stdin.isatty():
+            raise SystemExit("Token yo'q: sozlama.env ga yozing yoki 'python bot.py' ni terminalda ishga tushiring.")
+        TOKEN = ask_token()
         save_token(TOKEN)
     start_web()
     app = Application.builder().token(TOKEN).build()
@@ -247,8 +291,15 @@ def main():
     app.add_handler(CommandHandler("royxat", export))
     app.add_handler(MessageHandler(filters.CONTACT, contact))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
+    app.add_error_handler(on_error)
     logging.info("Bot ishga tushdi. To'xtatish uchun oynani yoping.")
-    app.run_polling()
+    print(">>> BOT ISHLAYAPTI. Telegram'da botga /start yozib tekshiring.", flush=True)
+    print(">>> Bu oynani YOPMANG: yopsangiz bot to'xtaydi.\n", flush=True)
+    try:
+        app.run_polling()
+    except InvalidToken:
+        forget_token()
+        raise SystemExit("\nTOKEN NOTO'G'RI. BotFather'dan tokenni qayta nusxalang va dasturni qayta ishga tushiring.")
 
 
 if __name__ == "__main__":
