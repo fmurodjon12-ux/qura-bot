@@ -122,17 +122,51 @@ def start_web():
 
 
 # ---------------------------------------------------------------------- bot
+THANKS = ("Konkursda qatnashganingizdan xursandman! 🎉\n"
+          "Sizni katta g'alabalar kutib turibdi! 🏆")
+
+
 def keyboard():
     btn = KeyboardButton("📱 Raqamimni yuborish", request_contact=True)
-    return ReplyKeyboardMarkup([[btn]], resize_keyboard=True, one_time_keyboard=True)
+    return ReplyKeyboardMarkup([[btn]], resize_keyboard=True)
+
+
+def already(update: Update, phone=None):
+    uid = str(update.effective_user.id)
+    for r in read_rows():
+        if r["telegram_id"] == uid or (phone and r["telefon"] == phone):
+            return True
+    return False
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if already(update):
+        await update.message.reply_text(
+            "Siz allaqachon ro'yxatdan o'tgansiz ✅\n" + THANKS, reply_markup=ReplyKeyboardRemove())
+        return
+    context.user_data.pop("name", None)
     await update.message.reply_text(
         "Assalomu alaykum! 😊\n\n"
-        "Chegirma qur'asida qatnashish uchun pastdagi tugmani bosing:\n"
-        "📱 «Raqamimni yuborish»\n\n"
-        "Raqamingiz faqat qur'a va g'oliblar bilan bog'lanish uchun ishlatiladi.",
+        "Konkursda qatnashish uchun avval ism va familiyangizni yozing.\n"
+        "Masalan: Aziza Karimova",
+        reply_markup=ReplyKeyboardRemove(),
+    )
+
+
+async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if already(update):
+        await update.message.reply_text(
+            "Siz allaqachon ro'yxatdan o'tgansiz ✅\n" + THANKS, reply_markup=ReplyKeyboardRemove())
+        return
+    name = " ".join(update.message.text.split())
+    if len(name.split()) < 2 or len(name) > 60:
+        await update.message.reply_text(
+            "Iltimos, ism va familiyangizni birga yozing.\nMasalan: Aziza Karimova")
+        return
+    context.user_data["name"] = name
+    await update.message.reply_text(
+        f"Rahmat, {name}! 😊\n\nEndi pastdagi tugmani bosib, telefon raqamingizni yuboring 👇\n"
+        "Raqamingiz faqat konkurs va g'oliblar bilan bog'lanish uchun ishlatiladi.",
         reply_markup=keyboard(),
     )
 
@@ -151,20 +185,22 @@ async def contact(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
     phone = "".join(ch for ch in c.phone_number if ch.isdigit())
-    name = " ".join(x for x in [c.first_name, c.last_name] if x).strip() or u.full_name
-    for r in read_rows():
-        if r["telegram_id"] == str(u.id) or r["telefon"] == phone:
-            await update.message.reply_text(
-                f"{name}, siz allaqachon ro'yxatdan o'tgansiz ✅", reply_markup=ReplyKeyboardRemove())
-            return
+    if already(update, phone):
+        await update.message.reply_text(
+            "Siz allaqachon ro'yxatdan o'tgansiz ✅\n" + THANKS, reply_markup=ReplyKeyboardRemove())
+        return
+    name = context.user_data.get("name")
+    if not name:
+        await update.message.reply_text(
+            "Avval ism va familiyangizni yozing.\nMasalan: Aziza Karimova",
+            reply_markup=ReplyKeyboardRemove())
+        return
     append_row({
         "ism": name, "telefon": phone, "username": u.username or "",
         "telegram_id": u.id, "vaqt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     })
-    await update.message.reply_text(
-        f"Rahmat, {name}! Siz qur'ada qatnashyapsiz ✅\nOmad tilaymiz! 🍀",
-        reply_markup=ReplyKeyboardRemove(),
-    )
+    context.user_data.pop("name", None)
+    await update.message.reply_text(THANKS, reply_markup=ReplyKeyboardRemove())
 
 
 def is_admin(update: Update) -> bool:
@@ -210,7 +246,7 @@ def main():
     app.add_handler(CommandHandler("soni", count))
     app.add_handler(CommandHandler("royxat", export))
     app.add_handler(MessageHandler(filters.CONTACT, contact))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, start))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     logging.info("Bot ishga tushdi. To'xtatish uchun oynani yoping.")
     app.run_polling()
 
